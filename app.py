@@ -4,7 +4,7 @@ from flask import Flask, jsonify, request
 
 from config import Config
 from database import creer_tables, get_db
-from validation import valider_creation
+from validation import valider_creation, valider_modification
 
 monSite = Flask(__name__)
 monSite.config.from_object(Config)
@@ -15,6 +15,15 @@ log = logging.getLogger("vulntrack")
 SQL_UNE = "SELECT id, titre, description, gravite, cible, statut FROM vulns WHERE id = ?"
 SQL_TOUTES = "SELECT id, titre, description, gravite, cible, statut FROM vulns ORDER BY id"
 SQL_AJOUT = "INSERT INTO vulns (titre, description, gravite, cible) VALUES (?, ?, ?, ?)"
+SQL_MODIF = """
+    UPDATE vulns SET
+        titre = COALESCE(?, titre),
+        description = COALESCE(?, description),
+        gravite = COALESCE(?, gravite),
+        cible = COALESCE(?, cible),
+        statut = COALESCE(?, statut)
+    WHERE id = ?
+"""
 
 
 def base():
@@ -74,6 +83,30 @@ def creer():
     db.close()
     log.info("vulnérabilité %s créée", ligne["id"])
     return jsonify(dict(ligne)), 201
+
+
+# ----- Modifier (PATCH) -----
+@monSite.route("/vulns/<int:vuln_id>", methods=["PATCH"])
+def modifier(vuln_id):
+    db = base()
+    ligne = db.execute(SQL_UNE, (vuln_id,)).fetchone()
+    if ligne is None:
+        db.close()
+        return erreur(404, "vulnérabilité introuvable")
+
+    propre, erreurs = valider_modification(lire_json(), ligne["statut"])
+    if erreurs:
+        db.close()
+        regle = ligne["statut"] == "corrigee" or any("passage" in e for e in erreurs)
+        return erreur(409 if regle else 400, "modification refusée", erreurs)
+
+    champs = ["titre", "description", "gravite", "cible", "statut"]
+    db.execute(SQL_MODIF, (*[propre.get(c) for c in champs], vuln_id))
+    db.commit()
+    nouvelle = db.execute(SQL_UNE, (vuln_id,)).fetchone()
+    db.close()
+    log.info("vulnérabilité %s modifiée", vuln_id)
+    return jsonify(dict(nouvelle))
 
 
 creer_tables(monSite.config["DATABASE"])
