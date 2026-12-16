@@ -24,6 +24,7 @@ SQL_MODIF = """
         statut = COALESCE(?, statut)
     WHERE id = ?
 """
+SQL_SUPPR = "DELETE FROM vulns WHERE id = ?"
 
 
 def base():
@@ -107,6 +108,19 @@ def modifier(vuln_id):
     db.close()
     log.info("vulnérabilité %s modifiée", vuln_id)
     return jsonify(dict(nouvelle))
+
+
+# ----- Supprimer (DELETE) -----
+@monSite.route("/vulns/<int:vuln_id>", methods=["DELETE"])
+def supprimer(vuln_id):
+    db = base()
+    curseur = db.execute(SQL_SUPPR, (vuln_id,))
+    db.commit()
+    db.close()
+    if curseur.rowcount == 0:
+        return erreur(404, "vulnérabilité introuvable")
+    log.info("vulnérabilité %s supprimée", vuln_id)
+    return "", 204
 
 
 creer_tables(monSite.config["DATABASE"])
