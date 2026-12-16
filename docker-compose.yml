@@ -1,0 +1,12 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    env_file: .env
+    volumes:
+      - vulntrack-data:/data
+    restart: unless-stopped
+
+volumes:
+  vulntrack-data:

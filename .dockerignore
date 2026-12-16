@@ -1,0 +1,16 @@
+.dockerignore
+.git
+.github
+.venv
+venv
+vulntrack/Scripts
+vulntrack/Lib
+vulntrack/Include
+vulntrack/pyvenv.cfg
+__pycache__
+instance
+tests
+docs
+.env
+*.sqlite
+*.sqlite3
