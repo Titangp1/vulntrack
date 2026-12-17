@@ -63,6 +63,7 @@ def erreur(code, message, details=None):
     return jsonify(corps), code
 
 
+
 def lire_json():
     if not request.is_json:
         return None
