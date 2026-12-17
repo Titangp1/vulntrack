@@ -8,6 +8,7 @@ Projet de groupe · UE DevSecOps · GCS1 · Guardia Cybersecurity School
 
 ![Version](https://img.shields.io/badge/version-0.6.0-1f6feb?style=flat-square)
 ![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange?style=flat-square)
+![Avancement](https://img.shields.io/badge/avancement-~45%25-orange?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white)
@@ -15,7 +16,7 @@ Projet de groupe · UE DevSecOps · GCS1 · Guardia Cybersecurity School
 ![Couverture](https://img.shields.io/badge/couverture-96%25-2ea44f?style=flat-square)
 ![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)
 
-[Présentation](#présentation) · [Fonctionnement](#fonctionnement) · [Lancement](#lancement) · [Tests](#tests-et-qualité) · [Sécurité](#sécurité) · [Versions](#versions) · [Équipe](#équipe-et-organisation)
+[Présentation](#présentation) · [Fonctionnement](#fonctionnement) · [Lancement](#lancement) · [Tests](#tests-et-qualité) · [Sécurité](#sécurité) · [Avancement](#avancement) · [Versions](#versions) · [Équipe](#équipe-et-organisation)
 
 </div>
 
@@ -230,6 +231,22 @@ Avec Docker (0.8.0), s'y ajouteront l'état `healthy` du conteneur et `docker co
 ## Programmation assistée par IA
 
 Une partie du code a été écrite avec l'aide d'un assistant IA (Claude). Les commits concernés le disent dans leur message (`Co-Authored-By`). Le code proposé passe par les mêmes tests et les mêmes outils que le reste. L'analyse détaillée (ce que l'IA a proposé, ce qui a été vérifié ou corrigé) sera dans `docs/ia-assistee.md` (jalons 5 et 6 du cahier des charges).
+
+## Avancement
+
+**Le projet est fait à environ 45 %** (au 16 décembre 2026). L'API et ses tests sont prêts ; il reste la sécurité, Docker, la CI/CD et les livrables finaux.
+
+| Partie | Poids | Avancement |
+|:--|:--:|:--|
+| API CRUD et règles de gestion | 25 % | ██████████ 100 % |
+| Tests et qualité | 15 % | ████████░░ 75 % (reste les tests de sécurité) |
+| Sécurité (clé API, en-têtes, limites) | 15 % | ░░░░░░░░░░ 0 % |
+| Docker | 10 % | ░░░░░░░░░░ 0 % |
+| CI/CD et Docker Hub | 15 % | ░░░░░░░░░░ 0 % |
+| Organisation, Git et README | 10 % | ████████░░ 80 % |
+| Audit, rapport sur l'IA, soutenance | 10 % | ░░░░░░░░░░ 0 % |
+
+> Calcul : chaque partie compte selon son poids, soit 25 + 15 × 0,75 + 10 × 0,8 ≈ 44 %. C'est une estimation de l'équipe, pas une note.
 
 ## Versions
 
