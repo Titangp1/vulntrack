@@ -8,7 +8,7 @@ Projet de groupe · UE DevSecOps · GCS1 · Guardia Cybersecurity School
 
 ![Version](https://img.shields.io/badge/version-0.6.0-1f6feb?style=flat-square)
 ![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange?style=flat-square)
-![Avancement](https://img.shields.io/badge/avancement-~45%25-orange?style=flat-square)
+![Avancement](https://img.shields.io/badge/avancement-~50%25-orange?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white)
@@ -167,7 +167,14 @@ Réponse à la création :
 }
 ```
 
-> Avec Docker : prévu à la version 0.8.0 (voir [Versions](#versions)).
+> **Avec Docker** (version 0.8.0, branche `featur`, pas encore fusionnée dans `develop`) :
+>
+> ```powershell
+> Copy-Item .env.example .env
+> docker compose up -d --build
+> ```
+>
+> L'API tourne alors avec **gunicorn** sur `http://127.0.0.1:5000`, sous un utilisateur sans droits root. La base SQLite est gardée dans le volume `vulntrack-data`.
 
 ## Tests et qualité
 
@@ -226,7 +233,7 @@ Pour vérifier que l'API fonctionne :
 2026-12-16 10:12:15,902 INFO vulnérabilité 1 supprimée
 ```
 
-Avec Docker (0.8.0), s'y ajouteront l'état `healthy` du conteneur et `docker compose logs`.
+Avec Docker (0.8.0), un `HEALTHCHECK` appelle `/health` toutes les 30 s : `docker ps` affiche alors l'état `healthy` du conteneur, et `docker compose logs` montre les logs et chaque requête reçue.
 
 ## Programmation assistée par IA
 
@@ -234,19 +241,19 @@ Une partie du code a été écrite avec l'aide d'un assistant IA (Claude). Les c
 
 ## Avancement
 
-**Le projet est fait à environ 45 %** (au 16 décembre 2026). L'API et ses tests sont prêts ; il reste la sécurité, Docker, la CI/CD et les livrables finaux.
+**Le projet est fait à environ 50 %** (au 17 décembre 2026). L'API et ses tests sont prêts, Docker est écrit (en attente de fusion) ; il reste la sécurité, la CI/CD et les livrables finaux.
 
 | Partie | Poids | Avancement |
 |:--|:--:|:--|
 | API CRUD et règles de gestion | 25 % | ██████████ 100 % |
 | Tests et qualité | 15 % | ████████░░ 75 % (reste les tests de sécurité) |
-| Sécurité (clé API, en-têtes, limites) | 15 % | ░░░░░░░░░░ 0 % |
-| Docker | 10 % | ░░░░░░░░░░ 0 % |
+| Sécurité (clé API, en-têtes, limites) | 15 % | ░░░░░░░░░░ 0 % (`API_KEY` et la limite de taille sont préparées dans `config.py`) |
+| Docker | 10 % | ████████░░ 80 % (écrit sur `featur`, reste à tester et fusionner) |
 | CI/CD et Docker Hub | 15 % | ░░░░░░░░░░ 0 % |
 | Organisation, Git et README | 10 % | ████████░░ 80 % |
 | Audit, rapport sur l'IA, soutenance | 10 % | ░░░░░░░░░░ 0 % |
 
-> Calcul : chaque partie compte selon son poids, soit 25 + 15 × 0,75 + 10 × 0,8 ≈ 44 %. C'est une estimation de l'équipe, pas une note.
+> Calcul : chaque partie compte selon son poids, soit 25 + 15 × 0,75 + 10 × 0,8 + 10 × 0,8 ≈ 52 %. C'est une estimation de l'équipe, pas une note.
 
 ## Versions
 
@@ -266,7 +273,7 @@ Le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) : `MAJE
 | Version | Prévue | Contenu | Responsable |
 |:--|:--|:--|:--|
 | ⏳ 0.7.0 | vacances | **Sécurité** : clé API, erreurs JSON, en-têtes, limite de taille, filtres `?statut=` et `?gravite=`, et leurs tests | Gino, Mehdi |
-| ⏳ 0.8.0 | vacances | **Docker** : image sans root, `docker compose`, données persistantes | Raphaël |
+| 🔄 0.8.0 | en cours | **Docker** : image sans root, gunicorn, `docker compose`, volume pour la base, healthcheck. Poussé sur la branche `featur` (`e940048`), à fusionner dans `develop` | Raphaël |
 | ⏳ 0.9.0 | vacances | **CI/CD** : GitHub Actions (3 contrôles qualité, 3 contrôles sécurité), image poussée sur Docker Hub | Raphaël |
 | ⏳ **1.0.0** | 7 janv. 2027 | Audit de sécurité, rapport sur l'IA, pull request `develop → main`, tag `v1.0.0` | Tous |
 
