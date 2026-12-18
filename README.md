@@ -6,14 +6,14 @@
 
 Projet de groupe · UE DevSecOps · GCS1 · Guardia Cybersecurity School
 
-![Version](https://img.shields.io/badge/version-0.6.0-1f6feb?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.7.0-1f6feb?style=flat-square)
 ![Statut](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange?style=flat-square)
-![Avancement](https://img.shields.io/badge/avancement-~50%25-orange?style=flat-square)
+![Avancement](https://img.shields.io/badge/avancement-~60%25-orange?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1.3-000000?style=flat-square&logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-19%20r%C3%A9ussis-2ea44f?style=flat-square&logo=pytest&logoColor=white)
-![Couverture](https://img.shields.io/badge/couverture-96%25-2ea44f?style=flat-square)
+![Couverture](https://img.shields.io/badge/couverture-93%25-2ea44f?style=flat-square)
 ![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?style=flat-square&logo=conventionalcommits&logoColor=white)
 
 [Présentation](#présentation) · [Fonctionnement](#fonctionnement) · [Lancement](#lancement) · [Tests](#tests-et-qualité) · [Sécurité](#sécurité) · [Avancement](#avancement) · [Versions](#versions) · [Équipe](#équipe-et-organisation)
@@ -59,26 +59,30 @@ stateDiagram-v2
 ```mermaid
 flowchart LR
     C["Client<br/>(navigateur, PowerShell, tests)"] -->|HTTP + JSON| A["app.py<br/>routes Flask"]
+    A -.->|"écriture ?"| K{"Clé API<br/>X-API-Key"}
+    K -->|absente ou fausse| E["401"]
     A --> V["validation.py<br/>contrôle des données"]
     A --> D["database.py<br/>requêtes SQL"]
     D --> B[("SQLite<br/>instance/vulntrack.sqlite")]
 ```
 
-1. Le client envoie une requête HTTP, avec un corps JSON pour créer ou modifier.
+1. Le client envoie une requête HTTP, avec un corps JSON pour créer ou modifier. Pour écrire (`POST`, `PATCH`, `DELETE`), il doit aussi envoyer la clé API dans l'en-tête `X-API-Key`, sinon l'API répond 401 avant même de lire la requête.
 2. `app.py` reçoit la requête et fait vérifier les données par `validation.py` : types, longueurs, valeurs autorisées, champs inconnus, règles de statut.
 3. Si tout est bon, `database.py` exécute une requête SQL paramétrée sur la base SQLite.
-4. L'API répond en JSON, avec le bon code HTTP.
+4. L'API répond en JSON, avec le bon code HTTP et des en-têtes de sécurité.
 
 ### Les routes
 
 | Méthode | Route | Rôle | Codes possibles |
 |:--|:--|:--|:--|
-| `GET` | `/health` | L'API répond-elle ? | 200 |
-| `GET` | `/vulns` | Liste des vulnérabilités | 200 |
+| `GET` | `/health` | L'API et la base répondent-elles ? | 200, 503 |
+| `GET` | `/vulns` | Liste, filtrable : `?statut=ouverte`, `?gravite=critique` ou les deux | 200, 400 |
 | `GET` | `/vulns/<id>` | Détail d'une vulnérabilité | 200, 404 |
-| `POST` | `/vulns` | Déclarer une vulnérabilité | 201, 400 |
-| `PATCH` | `/vulns/<id>` | Modifier un champ ou faire avancer le statut | 200, 400, 404, 409 |
-| `DELETE` | `/vulns/<id>` | Supprimer | 204, 404 |
+| `POST` 🔑 | `/vulns` | Déclarer une vulnérabilité | 201, 400, 401, 413 |
+| `PATCH` 🔑 | `/vulns/<id>` | Modifier un champ ou faire avancer le statut | 200, 400, 401, 404, 409, 413 |
+| `DELETE` 🔑 | `/vulns/<id>` | Supprimer | 204, 401, 404 |
+
+🔑 : clé API obligatoire, dans l'en-tête `X-API-Key`.
 
 | Code | Signification ici |
 |:--|:--|
@@ -86,10 +90,14 @@ flowchart LR
 | **201** Created | Vulnérabilité créée : la réponse contient la fiche complète, avec son `id` |
 | **204** No Content | Suppression réussie, rien à renvoyer |
 | **400** Bad Request | Donnée invalide : titre trop court, gravité inconnue, champ non autorisé… |
-| **404** Not Found | Cet `id` n'existe pas |
+| **401** Unauthorized | Écriture sans clé API, ou avec une mauvaise clé |
+| **404** Not Found | Cet `id` ou cette route n'existe pas |
+| **405** Method Not Allowed | Méthode non prévue sur cette route |
 | **409** Conflict | Contraire aux règles : saut de statut, ou vulnérabilité déjà corrigée |
+| **413** Payload Too Large | Requête de plus de 16 Ko |
+| **503** Service Unavailable | `/health` : la base ne répond pas |
 
-Les erreurs ont toujours la même forme :
+Toutes les erreurs, y compris 404, 405, 413 et 500, ont la même forme JSON (jamais de page HTML ni de trace Python) :
 
 ```json
 {
@@ -105,7 +113,7 @@ vulntrack/
 ├── app.py                 les routes de l'API
 ├── validation.py          le contrôle des données reçues
 ├── database.py            la connexion SQLite et la création de la table
-├── config.py              les réglages (chemin de la base)
+├── config.py              les réglages : chemin de la base, clé API (lue dans .env), taille maximale
 ├── requirements.txt       la dépendance de l'application : Flask
 ├── requirements-dev.txt   les outils de test, de qualité et de sécurité
 ├── pyproject.toml         les réglages de black, pytest et bandit
@@ -126,7 +134,8 @@ git clone https://github.com/Titangp1/vulntrack.git
 cd vulntrack
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt python-dotenv
+"API_KEY=une-cle-longue-et-aleatoire" | Out-File -Encoding utf8 .env
 python app.py
 ```
 
@@ -138,20 +147,22 @@ Dans un deuxième terminal, pendant que `python app.py` tourne :
 
 ```powershell
 $url = "http://127.0.0.1:5000"
+$cle = @{ "X-API-Key" = "une-cle-longue-et-aleatoire" }   # la même que dans .env
 
 # Créer
 $corps = '{"titre": "Injection SQL sur /login", "gravite": "critique", "cible": "intranet"}'
-Invoke-RestMethod -Method Post -Uri "$url/vulns" -ContentType "application/json" -Body $corps
+Invoke-RestMethod -Method Post -Uri "$url/vulns" -ContentType "application/json" -Body $corps -Headers $cle
 
 # Lire
 Invoke-RestMethod "$url/vulns"
 Invoke-RestMethod "$url/vulns/1"
+Invoke-RestMethod "$url/vulns?statut=ouverte&gravite=critique"
 
 # Faire avancer le statut
-Invoke-RestMethod -Method Patch -Uri "$url/vulns/1" -ContentType "application/json" -Body '{"statut": "en_cours"}'
+Invoke-RestMethod -Method Patch -Uri "$url/vulns/1" -ContentType "application/json" -Body '{"statut": "en_cours"}' -Headers $cle
 
 # Supprimer
-Invoke-RestMethod -Method Delete -Uri "$url/vulns/1"
+Invoke-RestMethod -Method Delete -Uri "$url/vulns/1" -Headers $cle
 ```
 
 Réponse à la création :
@@ -189,9 +200,9 @@ pip-audit -r requirements.txt
 
 | Outil | Rôle | Contrôle | Résultat actuel |
 |:--|:--|:--|:--|
-| **pytest** + pytest-cov | Lance les tests et mesure la part de code testée | Qualité | **19 tests réussis**, couverture **96 %** (80 % exigés) |
-| **black** | Formate le code toujours de la même façon | Qualité | Aucun fichier à reformater |
-| **flake8** | Repère les erreurs : import inutile, variable jamais utilisée… | Qualité | Aucune remarque |
+| **pytest** + pytest-cov | Lance les tests et mesure la part de code testée | Qualité | **19 tests réussis**, couverture **93 %** (80 % exigés). Les nouveautés de la 0.7.0 n'ont pas encore de tests |
+| **black** | Formate le code toujours de la même façon | Qualité | ⚠️ 2 fichiers à reformater (`app.py`, `config.py`) |
+| **flake8** | Repère les erreurs : import inutile, variable jamais utilisée… | Qualité | ⚠️ 4 remarques (lignes vides, fin de fichier) dans `app.py` et `config.py` |
 | **bandit** | Cherche les failles dans le code Python (SAST) | Sécurité | *No issues identified* |
 | **pip-audit** | Cherche les vulnérabilités connues (CVE) des dépendances (SCA) | Sécurité | *No known vulnerabilities found* |
 | **gitleaks** | Cherche les secrets commités dans l'historique Git | Sécurité | Prévu avec la CI (0.9.0) |
@@ -214,17 +225,24 @@ Chaque test reçoit une **base neuve et vide** dans un dossier temporaire : les 
 | Données invalides ou piégées | `validation.py` : types, longueurs, listes blanches de valeurs | A04 |
 | Affectation de masse | Les champs inconnus sont refusés : impossible d'imposer `"statut": "corrigee"` ou `"admin": true` à la création | A04 |
 | Contournement des règles | Les transitions de statut sont vérifiées, et la base refuse elle aussi toute valeur interdite (`CHECK`) : défense en profondeur | A04 |
+| Écriture par n'importe qui | Clé API obligatoire pour `POST`, `PATCH` et `DELETE` (401 sinon), comparée en temps constant (`hmac.compare_digest`) | A01 |
 | Console de débogage exposée | Jamais `debug=True` ; le serveur n'écoute que sur `127.0.0.1` | A05 |
+| Fuite d'informations | Erreurs toujours en JSON, sans trace Python ; en-têtes `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy`, `Cache-Control: no-store` | A05 |
+| Requêtes géantes | Taille limitée à 16 Ko (413) | A04 |
 | Dépendances vulnérables | Versions épinglées, vérifiées par pip-audit | A06 |
 | Secrets dans le dépôt | `.env` ignoré par Git ; gitleaks prévu dans la CI | A07 |
 
-> **Limite actuelle :** n'importe qui peut encore créer, modifier et supprimer. La version 0.7.0 ajoute une clé API pour les écritures (401 sans clé), des erreurs JSON pour toutes les routes, des en-têtes de sécurité et une taille maximale des requêtes (413).
+> **À corriger :**
+> - le fichier `.env` a été commité (`fdcd469`) malgré le `.gitignore`. Il faut le retirer du dépôt (`git rm --cached .env`) et changer la clé, car elle reste dans l'historique ;
+> - `python-dotenv` est utilisé par `config.py` mais absent de `requirements.txt` : une installation neuve plante au lancement ;
+> - il manque les tests de la clé API, des en-têtes et des filtres.
 
 ## Monitoring
 
 Pour vérifier que l'API fonctionne :
 
-- **`GET /health`** répond `{"statut": "ok"}` : l'application tourne.
+- **`GET /health`** essaie une requête sur la base : `{"statut": "ok"}` si tout va bien, `{"statut": "ko"}` et le code 503 si la base ne répond pas.
+- **Les tentatives d'écriture refusées** sont tracées : `WARNING écriture refusée : clé API absente ou fausse`.
 - **Les logs** du terminal tracent chaque action, avec la date et l'heure :
 
 ```text
@@ -241,19 +259,19 @@ Une partie du code a été écrite avec l'aide d'un assistant IA (Claude). Les c
 
 ## Avancement
 
-**Le projet est fait à environ 50 %** (au 17 décembre 2026). L'API et ses tests sont prêts, Docker est écrit (en attente de fusion) ; il reste la sécurité, la CI/CD et les livrables finaux.
+**Le projet est fait à environ 60 %** (au 18 décembre 2026). L'API, ses tests et la sécurité sont en place, Docker est écrit (en attente de fusion) ; il reste à corriger quelques points, puis la CI/CD et les livrables finaux.
 
 | Partie | Poids | Avancement |
 |:--|:--:|:--|
 | API CRUD et règles de gestion | 25 % | ██████████ 100 % |
-| Tests et qualité | 15 % | ████████░░ 75 % (reste les tests de sécurité) |
-| Sécurité (clé API, en-têtes, limites) | 15 % | ░░░░░░░░░░ 0 % (`API_KEY` et la limite de taille sont préparées dans `config.py`) |
+| Tests et qualité | 15 % | ███████░░░ 70 % (reste les tests de sécurité ; black et flake8 à repasser) |
+| Sécurité (clé API, en-têtes, limites) | 15 % | ████████░░ 80 % (fait ; reste à retirer `.env` du dépôt) |
 | Docker | 10 % | ████████░░ 80 % (écrit sur `featur`, reste à tester et fusionner) |
 | CI/CD et Docker Hub | 15 % | ░░░░░░░░░░ 0 % |
 | Organisation, Git et README | 10 % | ████████░░ 80 % |
 | Audit, rapport sur l'IA, soutenance | 10 % | ░░░░░░░░░░ 0 % |
 
-> Calcul : chaque partie compte selon son poids, soit 25 + 15 × 0,75 + 10 × 0,8 + 10 × 0,8 ≈ 52 %. C'est une estimation de l'équipe, pas une note.
+> Calcul : chaque partie compte selon son poids, soit 25 + 15 × 0,7 + 15 × 0,8 + 10 × 0,8 + 10 × 0,8 ≈ 64 %, arrondi à 60 % tant que les points à corriger restent ouverts. C'est une estimation de l'équipe, pas une note.
 
 ## Versions
 
@@ -261,6 +279,7 @@ Le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) : `MAJE
 
 | Version | Date | Contenu | Commits |
 |:--|:--|:--|:--|
+| ✅ **0.7.0** | 17 déc. 2026 | **Sécurité** : clé API pour les écritures, erreurs JSON, en-têtes de sécurité, limite de 16 Ko, filtres `?statut=` et `?gravite=`, `/health` qui teste la base | `fdcd469` → `4fc46f0` |
 | ✅ **0.6.0** | 16 déc. 2026 | **Tests et qualité** : 19 tests, couverture 96 %, black, flake8, bandit, pip-audit | `255cba6` → `2c2328d` |
 | ✅ **0.5.0** | 16 déc. 2026 | **Supprimer** : `DELETE /vulns/<id>`. Le CRUD est complet | `1f8a7d4` |
 | ✅ **0.4.0** | 15 déc. 2026 | **Modifier** : `PATCH /vulns/<id>` et cycle des statuts (409 si saut de statut ou vulnérabilité corrigée) | `89026b7` |
@@ -272,7 +291,7 @@ Le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) : `MAJE
 
 | Version | Prévue | Contenu | Responsable |
 |:--|:--|:--|:--|
-| ⏳ 0.7.0 | vacances | **Sécurité** : clé API, erreurs JSON, en-têtes, limite de taille, filtres `?statut=` et `?gravite=`, et leurs tests | Gino, Mehdi |
+| ⏳ 0.7.1 | vacances | **Correctifs** : retirer `.env` du dépôt, ajouter `python-dotenv`, black et flake8, tests de la sécurité et des filtres | Gino, Mehdi |
 | 🔄 0.8.0 | en cours | **Docker** : image sans root, gunicorn, `docker compose`, volume pour la base, healthcheck. Poussé sur la branche `featur` (`e940048`), à fusionner dans `develop` | Raphaël |
 | ⏳ 0.9.0 | vacances | **CI/CD** : GitHub Actions (3 contrôles qualité, 3 contrôles sécurité), image poussée sur Docker Hub | Raphaël |
 | ⏳ **1.0.0** | 7 janv. 2027 | Audit de sécurité, rapport sur l'IA, pull request `develop → main`, tag `v1.0.0` | Tous |
@@ -315,4 +334,4 @@ Le projet suit le [versionnage sémantique](https://semver.org/lang/fr/) : `MAJE
 
 ---
 
-<div align="center"><sub>VulnTrack v0.6.0 · Groupe 4 · GCS1 · Guardia Cybersecurity School · Projet pédagogique</sub></div>
+<div align="center"><sub>VulnTrack v0.7.0 · Groupe 4 · GCS1 · Guardia Cybersecurity School · Projet pédagogique</sub></div>
